@@ -138,11 +138,7 @@ export default function ReaderView() {
           txtContentRef.current.scrollTop += delta;
         }
         if (containerRef.current) {
-          const iframe = containerRef.current.querySelector('iframe');
-          const scrollEl =
-            iframe?.contentDocument?.scrollingElement ||
-            iframe?.contentDocument?.body;
-          if (scrollEl) scrollEl.scrollTop += delta;
+          scrollEpubContent(containerRef.current, delta);
         }
       }
     },
@@ -272,6 +268,31 @@ export default function ReaderView() {
       )}
     </div>
   );
+}
+
+// In scrolled-doc mode, epubjs creates wrapper divs inside the container that
+// handle scrolling. The actual scrollable element is NOT the iframe body but a
+// parent wrapper. Try all candidates: the container, its children, and the
+// iframe content as a fallback. Setting scrollTop on a non-scrollable element
+// is a harmless no-op.
+function scrollEpubContent(container: HTMLElement, delta: number) {
+  // 1. The container itself (epubjs may set overflow on it)
+  container.scrollTop += delta;
+
+  // 2. Direct children of the container (epubjs wrapper divs)
+  for (const child of Array.from(container.children)) {
+    if (child instanceof HTMLElement) {
+      child.scrollTop += delta;
+    }
+  }
+
+  // 3. Iframe content as fallback
+  const iframe = container.querySelector('iframe');
+  if (iframe?.contentDocument) {
+    const doc = iframe.contentDocument;
+    doc.documentElement.scrollTop += delta;
+    if (doc.body) doc.body.scrollTop += delta;
+  }
 }
 
 function applyTheme(rendition: Rendition, theme: string) {
